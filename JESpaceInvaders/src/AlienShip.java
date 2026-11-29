@@ -11,7 +11,7 @@ public class AlienShip extends Ship {
         "tiefighter.png",
         "tiebomber.png",
         "stardestroyer.png",
-        "superstardestoryer.png"
+        "superstardestroyer.png"
     };
 
     private static final Random RANDOM = new Random();
