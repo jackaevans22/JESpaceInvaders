@@ -18,6 +18,16 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 	private ArrayList<AlienMissile> aMissiles;
 	private boolean moveRight;
 	int fireCounter = 0;
+	private int ahealth;
+	private int bombAhealth;
+	private int SDAhealth;
+	private int SSDAhealth;
+	private int phealth;
+	private int plives;
+	private boolean showExplosion = false;
+	private int explosionX;
+	private int explosionY;
+	private int explosionCounter = 0;
 	
 
 	
@@ -33,6 +43,13 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 		aliens = setAlien1();
 		aMissiles = new ArrayList<AlienMissile>();
 		moveRight = true;
+		ahealth = 1;
+		bombAhealth = 2;
+		SDAhealth = 5;
+		SSDAhealth = 15;
+		phealth = 3;
+		plives = 3;
+	
 	}
 
 	
@@ -57,6 +74,9 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 						
 					break;
 					case '1' :
+						g2d.drawString("Level 1", 500, 50);
+					g2d.drawString("Health: "+phealth, 10, 50);
+					g2d.drawString("Lives: "+plives, 300, 50);
 					g2d.drawImage(player.getPic().getImage(), player.getX(), player.getY(), player.getWidth(), player.getHeight(), this);
 					
 					
@@ -68,18 +88,44 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 
 					break;
                     case '2' :
-                    
+						
+						g2d.drawString("Level 2", 500, 50);
+					g2d.drawString("Health: "+phealth, 10, 50);
+					g2d.drawString("Lives: "+plives, 300, 50);
+					g2d.drawImage(player.getPic().getImage(), player.getX(), player.getY(), player.getWidth(), player.getHeight(), this);
+                    for(int i = 0; i < aliens.size(); i++) {
+						g2d.drawImage(aliens.get(i).getPic().getImage(),
+            				aliens.get(i).getX(),aliens.get(i).getY(),aliens.get(i).getWidth(),aliens.get(i).getHeight(), this);
+						}
+
                     break;
                     case '3' :
-                    
+							
+						g2d.drawString("Level 3", 500, 50);
+					g2d.drawString("Health: "+phealth, 10, 50);
+					g2d.drawString("Lives: "+plives, 300, 50);
+					g2d.drawImage(player.getPic().getImage(), player.getX(), player.getY(), player.getWidth(), player.getHeight(), this);
+                    for(int i = 0; i < aliens.size(); i++) {
+						g2d.drawImage(aliens.get(i).getPic().getImage(),
+            				aliens.get(i).getX(),aliens.get(i).getY(),aliens.get(i).getWidth(),aliens.get(i).getHeight(), this);
+						}
+
                     break;
 					case 'B' :
+						
+						g2d.drawString("Boss Level", 500, 50);
+					g2d.drawString("Health: "+phealth, 10, 50);
+					g2d.drawString("Lives: "+plives, 300, 50);
+					g2d.drawImage(player.getPic().getImage(), player.getX(), player.getY(), player.getWidth(), player.getHeight(), this);
                     
                     break;
 					case 'W' :
-							
+						aMissiles.clear();
+							g2d.drawString("winscreen", 10, 50);
 					break;
 					case 'L' :
+						aMissiles.clear();
+						g2d.drawString("losescreen", 10, 50);
 						
 				
 				}
@@ -97,7 +143,7 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 
 		Graphics g2d = back.createGraphics();
 	
-		g2d.clearRect(0,0,getSize().width, getSize().height);
+		g2d.clearRect(0,0,getSize().width, getSize().height); 
 		
 		g2d.setFont( new Font("Broadway", Font.BOLD, 50));
 		
@@ -108,9 +154,33 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
     	sMissiles.get(i).move();
 	}
 		removeOffscreenMissiles();
-		moveAliens();
+			moveAliens();
+			alienHit();
+			if(showExplosion) {
+
+   			 g2d.drawImage(
+        	new ImageIcon("explosion.png").getImage(),
+        	explosionX, explosionY,
+        	100, 100, this
+   			 );
+
+    		explosionCounter--;
+		if(explosionCounter <= 0) {
+      		showExplosion = false;
+    		}
+		}
+			playerHit();
+			
+		
+
+
+		
 		if(checkAliens()) {
     		screen = 'L';
+		}
+
+		if(plives <= 0) {
+   			 screen = 'L';
 		}
 	
 		/*Chatgpt generated code that would control how fast the aliens fire
@@ -152,6 +222,27 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 		key= e.getKeyCode();
 		System.out.println(key);
 		
+		 if(e.getKeyCode() == KeyEvent.VK_PLUS ||
+       e.getKeyCode() == KeyEvent.VK_EQUALS) {
+        screen++;
+    }
+
+    if(e.getKeyCode() == KeyEvent.VK_MINUS) {
+        screen--;
+    }
+	if(screen == '1') {
+    		aliens = setAlien1();
+			
+		}
+		if(screen == '2') {
+    		aliens = setAlien2();
+		}
+		if(screen == '3') {
+    		aliens = setAlien3();
+		}
+		if(screen == 'B') {
+    		aliens = setBoss();
+		}
 		
 		
 	
@@ -260,57 +351,122 @@ public void removeOffscreenMissiles() {
 		
 	}
 
-	/*public ArrayList<AlienShip> setAlien() {
-      ArrayList<AlienShip> temp = new ArrayList<AlienShip>();
-     int x = 0;
-      int y = 100;
-     for(int i=0; i<2; i++) {
-          for(int j=0; j<7; j++) {
-              temp.add(new AlienShip(x, y, "tiefighter.png"));
-              x += 100;
-          }
-         y += 50;
-         x = 0;
-     }
-	}
-temp.add(new AlienShip(700, 500, "tiefighter.png"));
-temp.add(new AlienShip(700, 500, "tiefighter.png"));*/
+	
 
-
+/*I used Chatgpt to get the right point values for each of the levels I designed by 
+prompting it with help me design a level with (alien formation) by giving me the values I need to use
+to make it.*/
 public ArrayList<AlienShip> setAlien1() {
+    ArrayList<AlienShip> temp = new ArrayList<AlienShip>();
+    int x = 100;
+    int y = 100;
+
+    for(int i = 0; i < 2; i++) {
+        for(int j = 0; j < 7; j++) {
+            temp.add(new AlienShip(x, y,
+                new ImageIcon("tiefighter.png"), 60, 60));
+            x += 100;
+        }
+        x = 100;
+        y += 100;
+    }
+
+    x = 200;
+    
+
+    for(int j = 0; j < 5; j++) {
+        temp.add(new AlienShip(x, y,
+            new ImageIcon("tiefighter.png"), 60, 60));
+        x += 100;
+    }
+
+    return temp;
+}
+
+public ArrayList<AlienShip> setAlien2() {
+
+    ArrayList<AlienShip> temp = new ArrayList<AlienShip>();
+
+    int x = 100;
+    int y = 200;
+
+    // Top row: 2 bombers, 1 Star Destroyer, 2 bombers
+    for(int j=0; j<2; j++) {
+        temp.add(new AlienShip(x, y,
+            new ImageIcon("tiebomer.png"), 100, 100));
+        x += 60;
+		
+    }
+
+    for(int j=0; j<2; j++) {
+        temp.add(new AlienShip(x, y,
+            new ImageIcon("tiebomber.png"), 100, 100));
+        x += 300;
+    }
+
+	temp.add(new AlienShip(300, 0, new ImageIcon("stardestroyer.png"), 200, 200));
+
+
+
+    // Bottom row: 7 Tie Fighters
+    x = 100;
+    y += 100;
+
+    for(int j=0; j<7; j++) {
+        temp.add(new AlienShip(x, y,
+            new ImageIcon("tiefighter.png"), 60, 60));
+        x += 100;
+    }
+
+    return temp;
+}
+public ArrayList<AlienShip> setAlien3() {
+    ArrayList<AlienShip> temp = new ArrayList<AlienShip>();
+
+    // Top row: two Star Destroyers with the Super Star Destroyer between them
+    temp.add(new AlienShip(50, 50,
+        new ImageIcon("stardestroyer.png"), 200, 200));
+
+    temp.add(new AlienShip(275, 25,
+        new ImageIcon("superstardestroyer.png"), 250, 400));
+
+    temp.add(new AlienShip(600, 50,
+        new ImageIcon("stardestroyer.png"), 200, 200));
+
+    // Middle row: two TIE Bombers on either side of the Super Star Destroyer
+    temp.add(new AlienShip(50, 250,
+        new ImageIcon("tiebomber.png"), 100, 100));
+
+    temp.add(new AlienShip(160, 250,
+        new ImageIcon("tiebomber.png"), 100, 100));
+
+    temp.add(new AlienShip(590, 250,
+        new ImageIcon("tiebomber.png"), 100, 100));
+
+    temp.add(new AlienShip(700, 250,
+        new ImageIcon("tiebomber.png"), 100, 100));
+
+    // Bottom row: 7 TIE Fighters
+    int x = 37;
+    int y = 450;
+
+    for(int j = 0; j < 7; j++) {
+        temp.add(new AlienShip(x, y,
+            new ImageIcon("tiefighter.png"), 60, 60));
+        x += 110;
+    }
+
+    return temp;
+}
+public ArrayList<AlienShip> setBoss() {
 
     ArrayList<AlienShip> temp = new ArrayList<AlienShip>();
 
     int x = 100;
     int y = 100;
 
-	//back two rows of 7
-    for(int i=0; i<2; i++) {
-        for(int j=0; j<7; j++) {
-
-            temp.add(new AlienShip(x, y,
-                new ImageIcon("tiefighter.png"), 60, 60));
-
-            x += 100;
-        }
-
-        y += 75;
-        x = 100;
-    }
-
-	//front row of 5
-	x=175;
-    for(int j=0; j<5; j++) {
-        temp.add(new AlienShip(x, y,
-            new ImageIcon("tiefighter.png"), 60, 60));
-
-        x += 100;
-    }
-
-
     return temp;
 }
-
 
 public void changeDyAlien(int dy)
 {
@@ -351,23 +507,44 @@ public void moveAliens() {
 
 
 
+/*Chatgpt helped me add a different missile for the tie bombers
+and added an explosion when they are destroyed that takes out adjacent enemies
+by adding on to getAlienMissile and alienHit()
+Prompt: "create code that makes the TIE bombers shoot bombs instead of missiles 
+and explode when they are killed, taking out sorunding enemies"*/
 
-
-	public void getAlienMissile(Graphics g2d) {
+public void getAlienMissile(Graphics g2d) {
     if (aliens.isEmpty()) {
         return;
     }
 
-    int randAlien = (int)(Math.random()*aliens.size());
+    int randAlien = (int)(Math.random() * aliens.size());
+    AlienShip a = aliens.get(randAlien);
+
+    ImageIcon projectile;
+    int missileWidth;
+    int missileHeight;
+
+    if (a.getWidth() == 100) {
+        projectile = new ImageIcon("bomb.png");
+        missileWidth = 40;
+        missileHeight = 40;
+    }
+    else {
+        projectile = new ImageIcon("tielaser.png");
+        missileWidth = 10;
+        missileHeight = 50;
+    }
 
     aMissiles.add(new AlienMissile(
-        aliens.get(randAlien).getX() + aliens.get(randAlien).getWidth()/2,
-        aliens.get(randAlien).getY() + aliens.get(randAlien).getHeight(),
-        10, 50, new ImageIcon("tielaser.png")
+        a.getX() + a.getWidth()/2,
+        a.getY() + a.getHeight(),
+        missileWidth, missileHeight, projectile
     ));
+}
 
     //SoundManager.playPreloadedClip("fire");
-}
+	
 public void drawAM(Graphics g2d) {
     for(AlienMissile am:aMissiles) {
         g2d.drawImage(am.getPic().getImage(),
@@ -378,6 +555,111 @@ public void drawAM(Graphics g2d) {
         am.move();
     }
 }
+//missile collision
+public boolean alienHit() {
 
+    for(int i = 0; i < aliens.size(); i++) {
+
+        for(int j = 0; j < sMissiles.size(); j++) {
+			/*Chatgpt helped me program my collison code to take away health
+				Prompt: "use the health I gave the aliens and implement it into 
+				the collision methods that take the alien lives into account" */
+            if(aliens.get(i).hit(sMissiles.get(j))) {
+
+                AlienShip a = aliens.get(i);
+
+                a.setHealth(a.getHealth() - 1);
+                sMissiles.remove(j);
+
+                if(a.getHealth() <= 0) {
+
+                    // Check if the destroyed alien is a bomber
+                    if(a.getWidth() == 100) {
+
+                        explosionX = a.getX();
+                        explosionY = a.getY();
+                        showExplosion = true;
+                        explosionCounter = 20;
+
+                        // Find and remove nearby aliens
+                        for(int k = aliens.size() - 1; k >= 0; k--) {
+
+                            AlienShip nearby = aliens.get(k);
+
+                            double distance = Math.hypot(
+                                (nearby.getX() + nearby.getWidth()/2) -
+                                (a.getX() + a.getWidth()/2),
+
+                                (nearby.getY() + nearby.getHeight()/2) -
+                                (a.getY() + a.getHeight()/2)
+                            );
+
+                            if(distance <= 150) {
+                                aliens.remove(k);
+                            }
+                        }
+                    }
+                    else {
+                        aliens.remove(i);
+                    }
+                }
+
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+public boolean hit(PlayerMissile sm) {
+
+    if ((sm.getY() + sm.getHeight()) > super.getY() &&
+        sm.getY() < super.getY() + super.getHeight() &&
+        sm.getX() < super.getX() + super.getWidth() &&
+        sm.getX() + sm.getWidth() > super.getX()) {
+
+        System.out.println("Got 'em");
+	
+        return true;
+    }
+
+    return false;
+}
+
+
+public boolean playerHit() {
+
+    for(int i=0; i<aMissiles.size(); i++) {
+
+        AlienMissile am = aMissiles.get(i);
+
+        if(am.getX() < player.getX() + player.getWidth() &&
+           am.getX() + am.getWidth() > player.getX() &&
+           am.getY() < player.getY() + player.getHeight() &&
+           am.getY() + am.getHeight() > player.getY()) {
+
+            // Check if the projectile is a bomb
+            if(am.getWidth() == 40) {
+                explosionX = am.getX();
+                explosionY = am.getY();
+                showExplosion = true;
+                explosionCounter = 20;
+            }
+
+            aMissiles.remove(i);
+            phealth--;
+
+            if(phealth <= 0) {
+                plives--;
+                phealth = 3;
+            }
+
+            return true;
+        }
+    }
+
+    return false;
+}
 
 }
