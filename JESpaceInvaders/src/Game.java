@@ -28,6 +28,16 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 	private int explosionX;
 	private int explosionY;
 	private int explosionCounter = 0;
+    // Hyperdrive power-up variables
+    private boolean hyperdriveSpawned = false;
+    private boolean hyperdriveActive = false;
+    private int hyperdriveX;
+    private int hyperdriveY;
+    private long nextHyperdriveSpawn;
+    private long hyperdriveEndTime;
+    private ImageIcon hyperdriveImage =
+    new ImageIcon("hyperdrive.png");
+    private int hyperdriveSpeed = 3;
 	
 
 	
@@ -49,7 +59,8 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 		SSDAhealth = 15;
 		phealth = 3;
 		plives = 3;
-	
+        nextHyperdriveSpawn = System.currentTimeMillis() + 20000;
+        
 	}
 
 	
@@ -170,6 +181,7 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
     		}
 		}
 			playerHit();
+            levelprog();
 			
 		
 
@@ -192,7 +204,7 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
     		fireCounter = 0;
 		}//lower value = fires more often 100~1/2 second
 		
-		
+		updateHyperdrive(g2d);
 		
 		
 		
@@ -660,6 +672,161 @@ public boolean playerHit() {
     }
 
     return false;
+}
+
+public void levelprog() {
+   if (aliens.isEmpty()) {
+
+        aMissiles.clear();
+        sMissiles.clear();
+        
+
+         if(screen == '1') {
+            screen = '2';
+            aliens = setAlien2();
+        }
+
+        else if(screen == '2') {
+            screen = '3';
+            aliens = setAlien3();
+        }
+
+        else if(screen == '3') {
+            screen = 'B';
+            aliens = setBoss();
+        }
+
+        else if(screen == 'B') {
+            screen = 'W';
+        }
+    }
+}
+
+/*I used chatgpt to generate a powerup that takes you to the next level and spawns (rarely)
+in levels 1 2 and 3. I also added sound and made it display an image once you get it.
+*/
+public void updateHyperdrive(Graphics g2d) {
+
+    long currentTime = System.currentTimeMillis();
+
+    // Only spawn during levels 1, 2, and 3
+    if(screen == '1' || screen == '2' || screen == '3') {
+
+        // Check if it is time to try spawning
+        if(!hyperdriveSpawned && !hyperdriveActive &&
+           currentTime >= nextHyperdriveSpawn) {
+
+            nextHyperdriveSpawn = currentTime + 20000;
+
+            // 15% chance of spawning
+            if(Math.random() < 0.15) {
+
+                hyperdriveSpawned = true;
+
+                // Random horizontal position
+                hyperdriveX = (int)(Math.random() *
+                    (getWidth() - 60));
+
+                // Start at the top
+                hyperdriveY = 0;
+            }
+        }
+    }
+
+    // Move and display the falling power-up
+    if(hyperdriveSpawned) {
+
+        // Make it fall
+        hyperdriveY += hyperdriveSpeed;
+
+        g2d.drawImage(
+            hyperdriveImage.getImage(),
+            hyperdriveX,
+            hyperdriveY,
+            60,
+            60,
+            this
+        );
+
+        // Check if player catches the power-up
+        if(hyperdriveX < player.getX() + player.getWidth() &&
+           hyperdriveX + 60 > player.getX() &&
+           hyperdriveY < player.getY() + player.getHeight() &&
+           hyperdriveY + 60 > player.getY()) {
+
+            hyperdriveSpawned = false;
+            hyperdriveActive = true;
+
+            // Display for 2 seconds
+            hyperdriveEndTime = currentTime + 2000;
+
+            // Play sound
+            
+        }
+
+        // Remove it if it falls off the screen
+        if(hyperdriveY > getHeight()) {
+
+            hyperdriveSpawned = false;
+        }
+    }
+
+    // Hyperdrive activation animation
+    if(hyperdriveActive) {
+
+        g2d.drawImage(
+            hyperdriveImage.getImage(),
+            getWidth()/2 - 200,
+            getHeight()/2 - 150,
+            400,
+            300,
+            this
+        );
+
+        g2d.drawString(
+            "HYPERDRIVE ACTIVATED!",
+            getWidth()/2 - 250,
+            getHeight()/2 + 180
+        );
+
+        // Advance after 2 seconds
+        if(currentTime >= hyperdriveEndTime) {
+
+            hyperdriveActive = false;
+
+            advanceHyperdriveLevel();
+        }
+    }
+}
+public void advanceHyperdriveLevel() {
+
+    aMissiles.clear();
+    sMissiles.clear();
+
+    hyperdriveSpawned = false;
+
+    if(screen == '1') {
+
+        screen = '2';
+        aliens = setAlien2();
+    }
+
+    else if(screen == '2') {
+
+        screen = '3';
+        aliens = setAlien3();
+    }
+
+    else if(screen == '3') {
+
+        screen = 'B';
+        aliens = setBoss();
+    }
+
+    nextHyperdriveSpawn =
+        System.currentTimeMillis() + 20000;
+
+    moveRight = true;
 }
 
 }
