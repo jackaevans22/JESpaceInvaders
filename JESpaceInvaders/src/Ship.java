@@ -6,6 +6,7 @@ private int y;
 private int width;
 private int height;
 private int dx;
+private int dy;
 private int score;
 public ImageIcon pic;
 
@@ -66,6 +67,13 @@ public int getDx() {
 
 public void setDx(int dx) {
     this.dx = dx;
+}
+public int getDy() {
+    return dy;
+}
+
+public void setDy(int dy) {
+    this.dy = dy;
 }
 
 public int getScore() {
