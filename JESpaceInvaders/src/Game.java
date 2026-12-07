@@ -35,8 +35,10 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
     private int hyperdriveY;
     private long nextHyperdriveSpawn;
     private long hyperdriveEndTime;
-    private ImageIcon hyperdriveImage =
-    new ImageIcon("hyperdrive.png");
+    private ImageIcon HDbackground =
+    new ImageIcon("HDbackground.jpg");
+    private ImageIcon HDpowerupitem =
+    new ImageIcon("HDpowerupitem.png");
     private int hyperdriveSpeed = 3;
 	
 
@@ -540,7 +542,7 @@ public void getAlienMissile(Graphics g2d) {
     if (a.getWidth() == 100) {
         projectile = new ImageIcon("bomb.png");
         missileWidth = 40;
-        missileHeight = 40;
+        missileHeight = 70;
     }
     else {
         projectile = new ImageIcon("tielaser.png");
@@ -702,7 +704,7 @@ public void levelprog() {
     }
 }
 
-/*I used chatgpt to generate a powerup that takes you to the next level and spawns (rarely)
+/*I used chatgpt to generate a powerup that takes you to the next level and spawns 
 in levels 1 2 and 3. I also added sound and made it display an image once you get it.
 */
 public void updateHyperdrive(Graphics g2d) {
@@ -718,8 +720,8 @@ public void updateHyperdrive(Graphics g2d) {
 
             nextHyperdriveSpawn = currentTime + 20000;
 
-            // 15% chance of spawning
-            if(Math.random() < 0.15) {
+            // 25% chance of spawning
+            if(Math.random() < 0.25) {
 
                 hyperdriveSpawned = true;
 
@@ -740,7 +742,7 @@ public void updateHyperdrive(Graphics g2d) {
         hyperdriveY += hyperdriveSpeed;
 
         g2d.drawImage(
-            hyperdriveImage.getImage(),
+            HDpowerupitem.getImage(),
             hyperdriveX,
             hyperdriveY,
             60,
@@ -755,15 +757,11 @@ public void updateHyperdrive(Graphics g2d) {
            hyperdriveY + 60 > player.getY()) {
 
             hyperdriveSpawned = false;
-            hyperdriveActive = true;
-
-            // Display for 2 seconds
-            hyperdriveEndTime = currentTime + 2000;
-
-            // Play sound
+            hyperdriveActive = true;    
             
         }
-
+        // Display for 2 seconds
+            hyperdriveEndTime = currentTime + 2000;
         // Remove it if it falls off the screen
         if(hyperdriveY > getHeight()) {
 
@@ -773,16 +771,15 @@ public void updateHyperdrive(Graphics g2d) {
 
     // Hyperdrive activation animation
     if(hyperdriveActive) {
-
+        
         g2d.drawImage(
-            hyperdriveImage.getImage(),
-            getWidth()/2 - 200,
-            getHeight()/2 - 150,
-            400,
-            300,
+            HDbackground.getImage(), 0,0,
+            getWidth(),
+            getHeight(),
+            
             this
         );
-
+        g2d.setColor(Color.YELLOW);
         g2d.drawString(
             "HYPERDRIVE ACTIVATED!",
             getWidth()/2 - 250,
@@ -796,6 +793,7 @@ public void updateHyperdrive(Graphics g2d) {
 
             advanceHyperdriveLevel();
         }
+        //play sound
     }
 }
 public void advanceHyperdriveLevel() {
@@ -830,3 +828,4 @@ public void advanceHyperdriveLevel() {
 }
 
 }
+
