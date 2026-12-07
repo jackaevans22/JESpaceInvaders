@@ -31,6 +31,18 @@ private int health;
     // Constructor that allows a specific image
     public AlienShip(int x, int y, ImageIcon image, int width, int height) {
         super(x, y, width, height, image);
+         if(width == 250) {
+        health = 15;
+    }
+    else if(width == 200) {
+        health = 5;
+    }
+    else if(width == 100) {
+        health = 2;
+    }
+    else {
+        health = 1;
+    }
 }
 
     // Checks if a missile hits this alien
