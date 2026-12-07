@@ -3,9 +3,11 @@ import java.util.Random;
 import javax.swing.ImageIcon;
 
 public class AlienShip extends Ship {
-
+private int health;
     private boolean movingRight = true;
+    
 
+  
     // Four different enemy images
     private static final String[] ALIEN_IMAGES = {
         "tiefighter.png",
@@ -53,4 +55,13 @@ public class AlienShip extends Ship {
     public void setMovingRight(boolean movingRight) {
         this.movingRight = movingRight;
     }
+
+    public int getHealth() {
+    return health;
+}
+
+public void setHealth(int health) {
+    this.health = health;
+}
+
 }
