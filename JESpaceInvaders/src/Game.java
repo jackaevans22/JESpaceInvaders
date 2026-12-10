@@ -35,13 +35,14 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
     private int hyperdriveY;
     private long nextHyperdriveSpawn;
     private long hyperdriveEndTime;
-    private ImageIcon HDbackground =
-    new ImageIcon("HDbackground.jpg");
-    private ImageIcon HDpowerupitem =
-    new ImageIcon("HDpowerupitem.png");
+    private ImageIcon HDbackground;
+    private ImageIcon HDpowerupitem;
     private int hyperdriveSpeed = 3;
-	
-
+    private ImageIcon Winscreen;
+    private ImageIcon Losescreen;
+    private ImageIcon Spacebg;
+	private ImageIcon Spacebgboss;
+    private ImageIcon darthship;
 	
 	public Game() {
 		new Thread(this).start();	
@@ -62,7 +63,13 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 		phealth = 3;
 		plives = 3;
         nextHyperdriveSpawn = System.currentTimeMillis() + 20000;
-        
+        HDbackground = new ImageIcon("HDbackground.jpg");
+        HDpowerupitem = new ImageIcon("HDpowerupitem.png");
+        Winscreen = new ImageIcon("SI winscreen.png");
+        Losescreen = new ImageIcon("SI losescreen.png");
+        Spacebg = new ImageIcon("Spacebg.png");
+        Spacebgboss = new ImageIcon("Spacebgboss.png");
+        darthship = new ImageIcon("ds"); 
 	}
 
 	
@@ -87,7 +94,9 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 						
 					break;
 					case '1' :
+                         g2d.drawImage(Spacebg.getImage(), 0, 0, getWidth(), getHeight(), this);
 						g2d.drawString("Level 1", 500, 50);
+                        g2d.setColor(Color.WHITE);
 					g2d.drawString("Health: "+phealth, 10, 50);
 					g2d.drawString("Lives: "+plives, 300, 50);
 					g2d.drawImage(player.getPic().getImage(), player.getX(), player.getY(), player.getWidth(), player.getHeight(), this);
@@ -101,8 +110,9 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 
 					break;
                     case '2' :
-						
-						g2d.drawString("Level 2", 500, 50);
+						 g2d.drawImage(Spacebg.getImage(), 0, 0, getWidth(), getHeight(), this);
+						g2d.setColor(Color.WHITE);
+                         g2d.drawString("Level 2", 500, 50);
 					g2d.drawString("Health: "+phealth, 10, 50);
 					g2d.drawString("Lives: "+plives, 300, 50);
 					g2d.drawImage(player.getPic().getImage(), player.getX(), player.getY(), player.getWidth(), player.getHeight(), this);
@@ -113,8 +123,9 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 
                     break;
                     case '3' :
-							
-						g2d.drawString("Level 3", 500, 50);
+						g2d.drawImage(Spacebg.getImage(), 0, 0, getWidth(), getHeight(), this);
+						g2d.setColor(Color.WHITE);
+                        g2d.drawString("Level 3", 500, 50);
 					g2d.drawString("Health: "+phealth, 10, 50);
 					g2d.drawString("Lives: "+plives, 300, 50);
 					g2d.drawImage(player.getPic().getImage(), player.getX(), player.getY(), player.getWidth(), player.getHeight(), this);
@@ -125,20 +136,24 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 
                     break;
 					case 'B' :
-						
-						g2d.drawString("Boss Level", 500, 50);
+						g2d.drawImage(Spacebgboss.getImage(), 0, 0, getWidth(), getHeight(), this);
+						g2d.setColor(Color.WHITE);
+                        g2d.drawString("Boss Level", 500, 50);
 					g2d.drawString("Health: "+phealth, 10, 50);
 					g2d.drawString("Lives: "+plives, 300, 50);
-					g2d.drawImage(player.getPic().getImage(), player.getX(), player.getY(), player.getWidth(), player.getHeight(), this);
-                    
+				
+                    ;
+
+    
+
                     break;
 					case 'W' :
 						aMissiles.clear();
-							g2d.drawString("winscreen", 10, 50);
+	                        g2d.drawImage(Winscreen.getImage(), 0, 0, getWidth(), getHeight(), this);
 					break;
 					case 'L' :
 						aMissiles.clear();
-						g2d.drawString("losescreen", 10, 50);
+						 g2d.drawImage(Losescreen.getImage(), 0, 0, getWidth(), getHeight(), this);
 						
 				
 				}
@@ -167,7 +182,9 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
     	sMissiles.get(i).move();
 	}
 		removeOffscreenMissiles();
-			moveAliens();
+			if(screen != 'B') {
+                moveAliens();
+            }
 			alienHit();
 			if(showExplosion) {
 
@@ -238,7 +255,24 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 		
 		 if(e.getKeyCode() == KeyEvent.VK_PLUS ||
        e.getKeyCode() == KeyEvent.VK_EQUALS) {
-        screen++;
+         if(screen == '1') {
+            screen = '2';
+            aliens = setAlien2();
+        }
+
+        else if(screen == '2') {
+            screen = '3';
+            aliens = setAlien3();
+        }
+
+        else if(screen == '3') {
+            screen = 'B';
+            aliens = setBoss();
+        }
+
+        else if(screen == 'B') {
+            screen = 'W';
+        }
     }
 
     if(e.getKeyCode() == KeyEvent.VK_MINUS) {
@@ -284,6 +318,8 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 
 	@Override
 	public void mouseMoved(MouseEvent m) {
+
+    
 	   int newX = m.getX() - player.getWidth() / 2;
 
     newX = Math.max(0, newX);
@@ -296,13 +332,12 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 
 	//@Override
 	public void mouseClicked(MouseEvent e) {
-	
+	 
    
 	}
-
-public void playerMissile(int x) {
-    sMissiles.add(new PlayerMissile(player.getX()-15, player.getY(), 125, 50));
-}
+        public void playerMissile(int x) {
+            sMissiles.add(new PlayerMissile(player.getX()-15, player.getY(), 125, 50));
+        }
 
 public void drawSM(Graphics g2d) {
 
@@ -474,13 +509,12 @@ public ArrayList<AlienShip> setAlien3() {
 }
 public ArrayList<AlienShip> setBoss() {
 
-    ArrayList<AlienShip> temp = new ArrayList<AlienShip>();
-
-    int x = 100;
-    int y = 100;
+    ArrayList<AlienShip> temp =
+        new ArrayList<AlienShip>();
 
     return temp;
 }
+
 
 public void changeDyAlien(int dy)
 {
@@ -677,7 +711,10 @@ public boolean playerHit() {
 }
 
 public void levelprog() {
-   if (aliens.isEmpty()) {
+    if(screen == 'B') {
+    return;
+}
+    if (aliens.isEmpty()) {
 
         aMissiles.clear();
         sMissiles.clear();
@@ -696,11 +733,10 @@ public void levelprog() {
         else if(screen == '3') {
             screen = 'B';
             aliens = setBoss();
+
         }
 
-        else if(screen == 'B') {
-            screen = 'W';
-        }
+        
     }
 }
 
@@ -782,8 +818,13 @@ public void updateHyperdrive(Graphics g2d) {
         g2d.setColor(Color.YELLOW);
         g2d.drawString(
             "HYPERDRIVE ACTIVATED!",
-            getWidth()/2 - 250,
+            getWidth()/2 - 300,
             getHeight()/2 + 180
+        );
+        g2d.drawString(
+            "Flying to Next Level",
+            getWidth()/2 - 250,
+            getHeight()/2 + 250
         );
 
         // Advance after 2 seconds
@@ -826,6 +867,7 @@ public void advanceHyperdriveLevel() {
 
     moveRight = true;
 }
+
 
 }
 
