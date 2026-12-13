@@ -17,7 +17,6 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 	private ArrayList<AlienShip> aliens;
 	private ArrayList<AlienMissile> aMissiles;
 	private boolean moveRight;
-	int fireCounter = 0;
 	private int ahealth;
 	private int bombAhealth;
 	private int SDAhealth;
@@ -40,9 +39,15 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
     private int hyperdriveSpeed = 3;
     private ImageIcon Winscreen;
     private ImageIcon Losescreen;
+    private ImageIcon Startscreen;
     private ImageIcon Spacebg;
 	private ImageIcon Spacebgboss;
     private ImageIcon darthship;
+    private Sound sound = new Sound();
+    private Sound music = new Sound();
+    private char musicScreen = ' ';
+    int fireCounter = 0; // Counts frames
+    int fireRate = 50;   // Controls difficulty
 	
 	public Game() {
 		new Thread(this).start();	
@@ -50,7 +55,7 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 		addMouseListener(this);
 		addMouseMotionListener(this);
 		key =-1; 
-		screen = '1';
+		screen = 'S';
 		player = new PlayerShip(400, 650, 100, 100);
 		sMissiles = new ArrayList<PlayerMissile>();
 		aliens = setAlien1();
@@ -67,9 +72,12 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
         HDpowerupitem = new ImageIcon("HDpowerupitem.png");
         Winscreen = new ImageIcon("SI winscreen.png");
         Losescreen = new ImageIcon("SI losescreen.png");
+        Startscreen = new ImageIcon("SI Startscreen.png");
         Spacebg = new ImageIcon("Spacebg.png");
         Spacebgboss = new ImageIcon("Spacebgboss.png");
         darthship = new ImageIcon("ds"); 
+        
+        
 	}
 
 	
@@ -91,7 +99,7 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 	public void screen(Graphics g2d) {
 				switch(screen){
 					case 'S' :
-						
+						g2d.drawImage(Startscreen.getImage(), 0, 0, getWidth(), getHeight(), this);
 					break;
 					case '1' :
                          g2d.drawImage(Spacebg.getImage(), 0, 0, getWidth(), getHeight(), this);
@@ -175,9 +183,13 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 		
 		g2d.setFont( new Font("Broadway", Font.BOLD, 50));
 		
+
+        updateMusic();
 		screen(g2d);
-		drawSM(g2d);
+		
+        drawSM(g2d);
 		drawAM(g2d);
+    
 		for (int i = 0; i < sMissiles.size(); i++) {
     	sMissiles.get(i).move();
 	}
@@ -187,7 +199,7 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
             }
 			alienHit();
 			if(showExplosion) {
-
+                sound.playmusic("explosion.wav");
    			 g2d.drawImage(
         	new ImageIcon("explosion.png").getImage(),
         	explosionX, explosionY,
@@ -218,10 +230,15 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 		prompt: "how do I change the aliens firing rate"*/
 		fireCounter++;
 		
-		if(fireCounter >= 50) {
-    		getAlienMissile(g2d);
-    		fireCounter = 0;
-		}//lower value = fires more often 100~1/2 second
+		if(screen == '1' || screen == '2' || screen == '3' || screen == 'B' && !hyperdriveActive) {
+
+            fireCounter++;
+
+            if(fireCounter >= fireRate) {
+            getAlienMissile(g2d);
+            fireCounter = 0;
+    }
+}
 		
 		updateHyperdrive(g2d);
 		
@@ -367,13 +384,51 @@ public void removeOffscreenMissiles() {
 		// TODO Auto-generated method stub
 		
 		
-    if ((screen == '1'|| screen == '2'|| screen == '3'|| screen == '4')) {
+    if ((screen == '1'|| screen == '2'|| screen == '3'|| screen == 'B')) {
         if (arg0.getButton() == MouseEvent.BUTTON1) {
 
             playerMissile(player.getX() + player.getWidth() / 2 - 25);
-
+            sound.playmusic("xwingfire.wav");
         }
     }
+/*Chatgpt created a method to choose 
+a difficulty 
+prompt:I am going to add a start screen with easy 
+(x- 361 y-502  w-261.6 h-50.8)  medium (x-361 y-579 w-261.6 h-50.8)
+and hard buttons (x-361 y-656 w-261.6 h-50.8) ,
+write code that sets the fire counter to 100 for easy, 50 for normal, 
+and 20 for hard when the player clicks on the corresponding box.
+*/
+    // Difficulty selection
+if(screen == 'S') {
+
+    int mouseX = arg0.getX();
+    int mouseY = arg0.getY();
+
+    if(mouseX >= 361 && mouseX <= 622.6) {
+
+        // Easy
+        if(mouseY >= 502 && mouseY <= 552.8) {
+            fireRate = 150;
+            screen = '1';
+            aliens = setAlien1();
+        }
+
+        // Medium
+        else if(mouseY >= 579 && mouseY <= 629.8) {
+            fireRate = 100;
+            screen = '1';
+            aliens = setAlien1();
+        }
+
+        // Hard
+        else if(mouseY >= 656 && mouseY <= 706.8) {
+            fireRate = 35;
+            screen = '1';
+            aliens = setAlien1();
+        }
+    }
+}
 	}
 
 
@@ -538,6 +593,9 @@ public boolean checkAliens() {
    return false;}
 
 public void moveAliens() {
+if (screen == 'S') {
+    return;
+}
     if(checkAlienWall()) {
             changeDyAlien(10);  }
 		for(AlienShip a:aliens) {
@@ -577,11 +635,13 @@ public void getAlienMissile(Graphics g2d) {
         projectile = new ImageIcon("bomb.png");
         missileWidth = 40;
         missileHeight = 70;
+        //sound.playmusic("missilelaunch.wav");
     }
     else {
         projectile = new ImageIcon("tielaser.png");
         missileWidth = 10;
         missileHeight = 50;
+        sound.playmusic("tiefire2.wav");
     }
 
     aMissiles.add(new AlienMissile(
@@ -628,6 +688,7 @@ public boolean alienHit() {
                         explosionY = a.getY();
                         showExplosion = true;
                         explosionCounter = 20;
+                       
 
                         // Find and remove nearby aliens
                         for(int k = aliens.size() - 1; k >= 0; k--) {
@@ -693,6 +754,7 @@ public boolean playerHit() {
                 explosionY = am.getY();
                 showExplosion = true;
                 explosionCounter = 20;
+                sound.playmusic("explode.wav");
             }
 
             aMissiles.remove(i);
@@ -793,7 +855,8 @@ public void updateHyperdrive(Graphics g2d) {
            hyperdriveY + 60 > player.getY()) {
 
             hyperdriveSpawned = false;
-            hyperdriveActive = true;    
+            hyperdriveActive = true;
+            sound.playmusic("hyperspace.wav");    
             
         }
         // Display for 2 seconds
@@ -866,6 +929,28 @@ public void advanceHyperdriveLevel() {
         System.currentTimeMillis() + 20000;
 
     moveRight = true;
+}
+
+
+/*Chatgpt create a method to play different types
+of music depending on the switch case
+prompt:How do I play levelmusic.wav during levels 
+1-3 and bossmusic.wav during the boss fight */
+public void updateMusic() {
+    if (musicScreen != screen) {
+        
+        if (screen == '1' && musicScreen != '2' && musicScreen != '3') {
+            music.playBackgroundMusic("levelmusic.wav");
+        }
+        else if (screen == 'B') {
+            music.playBackgroundMusic("bossmusic.wav");
+        }
+        else if (screen == 'S') {
+            music.playBackgroundMusic("Startmusic.wav");
+        }
+
+        musicScreen = screen;
+    }
 }
 
 
