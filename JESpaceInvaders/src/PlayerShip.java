@@ -6,6 +6,6 @@ public class PlayerShip extends Ship {
         super();
     }
     public PlayerShip(int x, int y, int width, int height) {
-        super(400, 700, 100, 100, new ImageIcon("xwing.png"));
+        super(400, 650, 100, 100, new ImageIcon("xwing.png"));
     }
 }
