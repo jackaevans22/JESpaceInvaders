@@ -92,7 +92,7 @@ public void setPic(ImageIcon pic) {
     this.pic = pic;
 }
 
-public void moveBasket() {
+public void move() {
     if(x<0) {
         x=0;
     }
