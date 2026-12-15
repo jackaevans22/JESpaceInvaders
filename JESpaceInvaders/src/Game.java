@@ -21,6 +21,7 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 	private int bombAhealth;
 	private int SDAhealth;
 	private int SSDAhealth;
+    private int Bosshealth;
 	private int phealth;
 	private int plives;
 	private boolean showExplosion = false;
@@ -42,13 +43,18 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
     private ImageIcon Startscreen;
     private ImageIcon Spacebg;
 	private ImageIcon Spacebgboss;
-    private ImageIcon darthship;
+    private Boss boss;
     private Sound sound = new Sound();
     private Sound music = new Sound();
     private char musicScreen = ' ';
     int fireCounter = 0; // Counts frames
     int fireRate = 50;   // Controls difficulty
-	
+	private boolean bossFreezeActive = false;
+    private long nextBossFreezeTime = 0;
+    private long bossFreezeEndTime = 0;
+    private int bossFireCounter = 0;
+    private int bossFireRate = 75;
+
 	public Game() {
 		new Thread(this).start();	
 		this.addKeyListener(this);
@@ -65,6 +71,7 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 		bombAhealth = 2;
 		SDAhealth = 5;
 		SSDAhealth = 15;
+        Bosshealth = 50;
 		phealth = 3;
 		plives = 3;
         nextHyperdriveSpawn = System.currentTimeMillis() + 20000;
@@ -75,7 +82,7 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
         Startscreen = new ImageIcon("SI Startscreen.png");
         Spacebg = new ImageIcon("Spacebg.png");
         Spacebgboss = new ImageIcon("Spacebgboss.png");
-        darthship = new ImageIcon("ds"); 
+        boss = new Boss(375, 200);
         
         
 	}
@@ -103,10 +110,10 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 					break;
 					case '1' :
                          g2d.drawImage(Spacebg.getImage(), 0, 0, getWidth(), getHeight(), this);
-						g2d.drawString("Level 1", 500, 50);
                         g2d.setColor(Color.WHITE);
-					g2d.drawString("Health: "+phealth, 10, 50);
-					g2d.drawString("Lives: "+plives, 300, 50);
+                        g2d.drawString("Level 1", 425, 50);
+					g2d.drawString("Health: "+phealth, 5, 50);
+					g2d.drawString("Lives: "+plives, 800, 50);
 					g2d.drawImage(player.getPic().getImage(), player.getX(), player.getY(), player.getWidth(), player.getHeight(), this);
 					
 					
@@ -120,9 +127,9 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
                     case '2' :
 						 g2d.drawImage(Spacebg.getImage(), 0, 0, getWidth(), getHeight(), this);
 						g2d.setColor(Color.WHITE);
-                         g2d.drawString("Level 2", 500, 50);
-					g2d.drawString("Health: "+phealth, 10, 50);
-					g2d.drawString("Lives: "+plives, 300, 50);
+                         g2d.drawString("Level 2", 425, 50);
+					g2d.drawString("Health: "+phealth, 5, 50);
+					g2d.drawString("Lives: "+plives, 800, 50);
 					g2d.drawImage(player.getPic().getImage(), player.getX(), player.getY(), player.getWidth(), player.getHeight(), this);
                     for(int i = 0; i < aliens.size(); i++) {
 						g2d.drawImage(aliens.get(i).getPic().getImage(),
@@ -133,9 +140,9 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
                     case '3' :
 						g2d.drawImage(Spacebg.getImage(), 0, 0, getWidth(), getHeight(), this);
 						g2d.setColor(Color.WHITE);
-                        g2d.drawString("Level 3", 500, 50);
-					g2d.drawString("Health: "+phealth, 10, 50);
-					g2d.drawString("Lives: "+plives, 300, 50);
+                        g2d.drawString("Level 3", 425, 50);
+					g2d.drawString("Health: "+phealth, 5, 50);
+					g2d.drawString("Lives: "+plives, 800, 50);
 					g2d.drawImage(player.getPic().getImage(), player.getX(), player.getY(), player.getWidth(), player.getHeight(), this);
                     for(int i = 0; i < aliens.size(); i++) {
 						g2d.drawImage(aliens.get(i).getPic().getImage(),
@@ -144,14 +151,18 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 
                     break;
 					case 'B' :
-						g2d.drawImage(Spacebgboss.getImage(), 0, 0, getWidth(), getHeight(), this);
+						g2d.drawImage(Spacebg.getImage(), 0, 0, getWidth(), getHeight(), this);
 						g2d.setColor(Color.WHITE);
-                        g2d.drawString("Boss Level", 500, 50);
-					g2d.drawString("Health: "+phealth, 10, 50);
-					g2d.drawString("Lives: "+plives, 300, 50);
-				
-                    ;
-
+					g2d.drawString("Health: "+phealth, 5, 50);
+					g2d.drawString("Lives: "+plives, 800, 50);
+                     g2d.setColor(Color.RED);
+                    g2d.drawString("Boss Level", 385, 50);
+                        g2d.drawImage(boss.getPic().getImage(),
+                            boss.getX(), boss.getY(),
+                            boss.getWidth(), boss.getHeight(), this);
+                    g2d.drawImage(player.getPic().getImage(), player.getX(), player.getY(), player.getWidth(), player.getHeight(), this);
+                    drawBossHealthBar(g2d);
+                   
     
 
                     break;
@@ -181,11 +192,12 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 	
 		g2d.clearRect(0,0,getSize().width, getSize().height); 
 		
-		g2d.setFont( new Font("Broadway", Font.BOLD, 50));
+		g2d.setFont( new Font("Times New Roman", Font.BOLD, 50));
 		
 
         updateMusic();
 		screen(g2d);
+        updateBossAbilities(g2d);
 		
         drawSM(g2d);
 		drawAM(g2d);
@@ -194,7 +206,7 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
     	sMissiles.get(i).move();
 	}
 		removeOffscreenMissiles();
-			if(screen != 'B') {
+        if(screen != 'B') {
                 moveAliens();
             }
 			alienHit();
@@ -203,7 +215,7 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
    			 g2d.drawImage(
         	new ImageIcon("explosion.png").getImage(),
         	explosionX, explosionY,
-        	100, 100, this
+        	250, 250, this
    			 );
 
     		explosionCounter--;
@@ -225,23 +237,42 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 		if(plives <= 0) {
    			 screen = 'L';
 		}
+    
+        if (screen == 'B') {
+            boss.moveBoss();
+        }
 	
 		/*Chatgpt generated code that would control how fast the aliens fire
 		prompt: "how do I change the aliens firing rate"*/
-		fireCounter++;
 		
-		if(screen == '1' || screen == '2' || screen == '3' || screen == 'B' && !hyperdriveActive) {
+		
+		if(!hyperdriveActive)/*so player doesnt lose lives during powerup */ {
 
-            fireCounter++;
+    if(screen == '1' || screen == '2' || screen == '3') {
 
-            if(fireCounter >= fireRate) {
+        fireCounter++;
+
+        if(fireCounter >= fireRate) {
             getAlienMissile(g2d);
             fireCounter = 0;
+        }
+    }
+
+    else if(screen == 'B') {
+
+        bossFireCounter++;
+
+        if(bossFireCounter >= bossFireRate) {
+            bossFire();
+            bossFireCounter = 0;
+        }
     }
 }
 		
 		updateHyperdrive(g2d);
-		
+		if (screen == 'B') {
+            bossHit();
+        }
 		
 		
 		
@@ -270,8 +301,7 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 		key= e.getKeyCode();
 		System.out.println(key);
 		
-		 if(e.getKeyCode() == KeyEvent.VK_PLUS ||
-       e.getKeyCode() == KeyEvent.VK_EQUALS) {
+		 if(e.getKeyCode() == 61) {
          if(screen == '1') {
             screen = '2';
             aliens = setAlien2();
@@ -292,7 +322,7 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
         }
     }
 
-    if(e.getKeyCode() == KeyEvent.VK_MINUS) {
+   /*  if(e.getKeyCode() == 45) {
         screen--;
     }
 	if(screen == '1') {
@@ -306,10 +336,14 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
     		aliens = setAlien3();
 		}
 		if(screen == 'B') {
-    		aliens = setBoss();
+    		boss = new Boss(375, 50);
 		}
 		
-		
+		*/
+
+        if(e.getKeyCode() == 82 && screen == 'W' || screen == 'L') {
+            reset();
+        }
 	
 	}
 
@@ -335,6 +369,9 @@ public class Game extends JPanel implements Runnable, KeyListener, MouseListener
 
 	@Override
 	public void mouseMoved(MouseEvent m) {
+if(screen == 'B' && bossFreezeActive) {
+        return;
+    }
 
     
 	   int newX = m.getX() - player.getWidth() / 2;
@@ -391,8 +428,7 @@ public void removeOffscreenMissiles() {
             sound.playmusic("xwingfire.wav");
         }
     }
-/*Chatgpt created a method to choose 
-a difficulty 
+    /*Chatgpt created a method to choose a difficulty 
 prompt:I am going to add a start screen with easy 
 (x- 361 y-502  w-261.6 h-50.8)  medium (x-361 y-579 w-261.6 h-50.8)
 and hard buttons (x-361 y-656 w-261.6 h-50.8) ,
@@ -410,13 +446,15 @@ if(screen == 'S') {
         // Easy
         if(mouseY >= 502 && mouseY <= 552.8) {
             fireRate = 150;
+            bossFireRate = 100;
             screen = '1';
             aliens = setAlien1();
         }
 
         // Medium
         else if(mouseY >= 579 && mouseY <= 629.8) {
-            fireRate = 100;
+            fireRate = 85;
+            bossFireRate = 60;
             screen = '1';
             aliens = setAlien1();
         }
@@ -424,11 +462,13 @@ if(screen == 'S') {
         // Hard
         else if(mouseY >= 656 && mouseY <= 706.8) {
             fireRate = 35;
+            bossFireRate = 30;
             screen = '1';
             aliens = setAlien1();
         }
     }
 }
+
 	}
 
 
@@ -608,7 +648,7 @@ if (screen == 'S') {
             else {
                 a.setDx(-1);}
 				a.setX(a.getX() + a.getDx());}
-				
+
     }
 
 
@@ -617,7 +657,7 @@ if (screen == 'S') {
 and added an explosion when they are destroyed that takes out adjacent enemies
 by adding on to getAlienMissile and alienHit()
 Prompt: "create code that makes the TIE bombers shoot bombs instead of missiles 
-and explode when they are killed, taking out sorunding enemies"*/
+and explode when they are killed"*/
 
 public void getAlienMissile(Graphics g2d) {
     if (aliens.isEmpty()) {
@@ -663,6 +703,7 @@ public void drawAM(Graphics g2d) {
         am.move();
     }
 }
+
 //missile collision
 public boolean alienHit() {
 
@@ -688,8 +729,7 @@ public boolean alienHit() {
                         explosionY = a.getY();
                         showExplosion = true;
                         explosionCounter = 20;
-                       
-
+                        aliens.remove(i);
                         // Find and remove nearby aliens
                         for(int k = aliens.size() - 1; k >= 0; k--) {
 
@@ -704,7 +744,7 @@ public boolean alienHit() {
                             );
 
                             if(distance <= 150) {
-                                aliens.remove(k);
+                                nearby.setHealth(nearby.getHealth() - 5);
                             }
                         }
                     }
@@ -720,6 +760,25 @@ public boolean alienHit() {
 
     return false;
 }
+
+public void bossHit() {
+    for (int i = 0; i < sMissiles.size(); i++) {
+
+        if (boss.hit(sMissiles.get(i))) {
+            Bosshealth -= 1;
+
+            sMissiles.remove(i);
+            i--;
+
+            if (Bosshealth <= 0) {
+                screen = 'W';
+                aMissiles.clear();
+                sMissiles.clear();
+            }
+        }
+    }
+}
+
 
 public boolean hit(PlayerMissile sm) {
 
@@ -758,7 +817,7 @@ public boolean playerHit() {
             }
 
             aMissiles.remove(i);
-            phealth--;
+            phealth -= 2;
 
             if(phealth <= 0) {
                 plives--;
@@ -773,10 +832,10 @@ public boolean playerHit() {
 }
 
 public void levelprog() {
-    if(screen == 'B') {
-    return;
-}
-    if (aliens.isEmpty()) {
+    
+
+    if (aliens.isEmpty()&&
+    (screen == '1' || screen == '2' || screen == '3')) {
 
         aMissiles.clear();
         sMissiles.clear();
@@ -793,17 +852,20 @@ public void levelprog() {
         }
 
         else if(screen == '3') {
-            screen = 'B';
-            aliens = setBoss();
-
-        }
-
+        screen = 'B';
+        aliens = setBoss();
+        
+}
+       
+}
+return;
         
     }
-}
+
 
 /*I used chatgpt to generate a powerup that takes you to the next level and spawns 
 in levels 1 2 and 3. I also added sound and made it display an image once you get it.
+(edited by myself to work correctly / to my specifications)
 */
 public void updateHyperdrive(Graphics g2d) {
 
@@ -932,7 +994,7 @@ public void advanceHyperdriveLevel() {
 }
 
 
-/*Chatgpt create a method to play different types
+/*Chatgpt created a method to play different types
 of music depending on the switch case
 prompt:How do I play levelmusic.wav during levels 
 1-3 and bossmusic.wav during the boss fight */
@@ -946,13 +1008,151 @@ public void updateMusic() {
             music.playBackgroundMusic("bossmusic.wav");
         }
         else if (screen == 'S') {
+            
             music.playBackgroundMusic("Startmusic.wav");
+        }
+        else if (screen == 'W') {
+            
+            music.playWinMusic("Winmusic.wav");
+        }
+        else if (screen == 'L') {
+            
+            music.playStartMusic("losemusic.wav");
         }
 
         musicScreen = screen;
+    
     }
 }
+/*Chatgpt created a special method for the boss fight where he can freeze the player
+and made the boss shoot both missiles and bombs
+prompt: make the boss be able to freeze your ship in a force bubble every now and 
+then during the boss fight, also make him be able to fire normal alien missiles and bombs*/
+public void updateBossAbilities(Graphics g2d) {
 
+    if(screen != 'B') {
+        bossFreezeActive = false;
+        nextBossFreezeTime = 0;
+        bossFireCounter = 0;
+        return;
+    }
 
+    long currentTime = System.currentTimeMillis();
+
+    // Set the first force bubble time
+    if(nextBossFreezeTime == 0) {
+        nextBossFreezeTime = currentTime + 8000;
+    }
+
+    // Activate the force bubble
+    if(!bossFreezeActive &&
+       currentTime >= nextBossFreezeTime) {
+
+        bossFreezeActive = true;
+        bossFreezeEndTime = currentTime + 2500;
+    }
+
+    // Release the player
+    if(bossFreezeActive &&
+       currentTime >= bossFreezeEndTime) {
+
+        bossFreezeActive = false;
+
+        // Wait 10-17 seconds before the next bubble
+        nextBossFreezeTime =
+            currentTime + 10000 + (int)(Math.random() * 7000);
+    }
+
+    // Draw the force bubble around the player
+    if(bossFreezeActive) {
+
+        g2d.setColor(new Color(0, 180, 255, 80));
+
+        g2d.fillOval(
+            player.getX() - 15,
+            player.getY() - 15,
+            player.getWidth() + 30,
+            player.getHeight() + 30
+        );
+
+        g2d.setColor(Color.CYAN);
+
+        g2d.drawOval(
+            player.getX() - 15,
+            player.getY() - 15,
+            player.getWidth() + 30,
+            player.getHeight() + 30
+        );
+    }
+}
+public void bossFire() {
+
+    // 30% chance of firing a bomb
+    if(Math.random() < 0.30) {
+
+        aMissiles.add(new AlienMissile(
+            boss.getX() + boss.getWidth()/2,
+            boss.getY() + boss.getHeight(),
+            40, 70,
+            new ImageIcon("bomb.png")
+        ));
+
+    }
+    else {
+
+        // Normal alien missile
+        aMissiles.add(new AlienMissile(
+            boss.getX() + boss.getWidth()/2,
+            boss.getY() + boss.getHeight(),
+            10, 50,
+            new ImageIcon("tielaser.png")
+        ));
+
+        sound.playmusic("tiefire2.wav");
+    }
+    
+}
+public void reset() {
+    
+    screen = 'S';
+    player = new PlayerShip(400, 650, 100, 100);
+    sMissiles.clear();
+    aMissiles.clear();
+    phealth = 3;
+    plives = 3;
+    showExplosion = false;
+    explosionCounter = 0;
+    fireCounter = 0;
+    bossFireCounter = 0;
+    bossFreezeActive = false;
+    nextBossFreezeTime = 0;
+    bossFreezeEndTime = 0;
+    hyperdriveActive = false;
+    Bosshealth = 50;
+}
+public void drawBossHealthBar(Graphics g2d) {
+    int x = 300;
+    int y = 110;
+    int width = 400;
+    int height = 25;
+
+g2d.setFont( new Font("Times New Roman", Font.BOLD, 25));
+    //AI helped design the health bar
+    // Background
+    g2d.setColor(Color.GRAY);
+    g2d.fillRect(x, y, width, height);
+
+    // Current boss health
+    g2d.setColor(Color.RED);
+    g2d.fillRect(x, y, width * Bosshealth / 50, height);
+
+    // Border
+    g2d.setColor(Color.WHITE);
+    g2d.drawRect(x, y, width, height);
+
+    // Health text
+    g2d.setColor(Color.WHITE);
+    g2d.drawString("Boss Health: " + Bosshealth + " / 50", x + 100, y + 19);
+}
 }
 
