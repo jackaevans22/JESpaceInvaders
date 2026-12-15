@@ -9,7 +9,7 @@ private int health;
 
   
     // Four different enemy images
-    private static final String[] ALIEN_IMAGES = {
+    private static final String[] Alienimages = {
         "tiefighter.png",
         "tiebomber.png",
         "stardestroyer.png",
@@ -25,7 +25,7 @@ private int health;
 
     public AlienShip(int x, int y) {
      super(x, y, 60, 60,
-        new ImageIcon(ALIEN_IMAGES[RANDOM.nextInt(ALIEN_IMAGES.length)]));
+        new ImageIcon(Alienimages[RANDOM.nextInt(Alienimages.length)]));
 }
 
     // Constructor that allows a specific image
